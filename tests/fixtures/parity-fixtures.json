@@ -1,0 +1,709 @@
+[
+  {
+    "name": "CROP - Loamy Kharif with NPK, salinity, and rotation",
+    "input": {
+      "soilType": "LOAMY",
+      "soilPh": 7,
+      "temperature": 32,
+      "rainfall": 12,
+      "humidity": 65,
+      "waterAvailability": "HIGH",
+      "season": "KHARIF",
+      "category": "CROP",
+      "previousCrop": "Wheat (Gandum)",
+      "nitrogenLevel": "HIGH",
+      "phosphorusLevel": "MEDIUM",
+      "potassiumLevel": "HIGH",
+      "soilSalinity": "SLIGHT"
+    },
+    "expected": [
+      {
+        "cropName": "Cotton (Kapas)",
+        "category": "CROP",
+        "totalScore": 101.91714285714286,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 17.46,
+          "tempScore": 16.457142857142856,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 9,
+          "rotationAdjustment": 8,
+          "npkAdjustment": 6,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "100% Match",
+        "reason": "Beneficial crop rotation sequence, Ideal soil match, ideal for kharif season",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Sugarcane (Ganna)",
+        "category": "CROP",
+        "totalScore": 101.47999999999999,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 17.099999999999998,
+          "tempScore": 16.38,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 9,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "100% Match",
+        "reason": "Ideal soil match, high water requirement, suitable for year-round seasons",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Mint (Pudina)",
+        "category": "CROP",
+        "totalScore": 96.5,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 17.099999999999998,
+          "tempScore": 14.4,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "96.5% Match",
+        "reason": "Ideal soil match, high water requirement, suitable for year-round seasons",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Okra (Bhindi)",
+        "category": "CROP",
+        "totalScore": 93.87272727272727,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 17.099999999999998,
+          "tempScore": 16.772727272727273,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 9,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "93.87% Match",
+        "reason": "Ideal soil match, ideal for kharif season, excellent soil nutrient alignment",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Maize (Makai)",
+        "category": "CROP",
+        "totalScore": 92.3,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 15.299999999999999,
+          "tempScore": 9,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 9,
+          "rotationAdjustment": 8,
+          "npkAdjustment": 6,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "92.3% Match",
+        "reason": "Beneficial crop rotation sequence, Ideal soil match, suitable for year-round seasons",
+        "growthForm": null,
+        "spacingMeters": null
+      }
+    ]
+  },
+  {
+    "name": "FRUIT - Sandy Rabi without pH, with previousCrop",
+    "input": {
+      "soilType": "SANDY",
+      "temperature": 22,
+      "rainfall": 0,
+      "humidity": 35,
+      "waterAvailability": "LOW",
+      "season": "RABI",
+      "category": "FRUIT",
+      "previousCrop": "Wheat (Gandum)"
+    },
+    "expected": [
+      {
+        "cropName": "Pomegranate (Anar)",
+        "category": "FRUIT",
+        "totalScore": 94.767,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 14,
+          "tempScore": 17.892,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 8.875,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "94.77% Match",
+        "reason": "Ideal soil match, low water requirement, suitable for year-round seasons",
+        "growthForm": "SHRUB",
+        "spacingMeters": 4
+      },
+      {
+        "cropName": "Fig (Anjeer)",
+        "category": "FRUIT",
+        "totalScore": 94.695,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 14,
+          "tempScore": 17.82,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 8.875,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "94.69% Match",
+        "reason": "Ideal soil match, low water requirement, suitable for year-round seasons",
+        "growthForm": "SHRUB",
+        "spacingMeters": 4
+      },
+      {
+        "cropName": "Pistachio (Pista)",
+        "category": "FRUIT",
+        "totalScore": 94.33500000000001,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 14,
+          "tempScore": 17.46,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 8.875,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "94.34% Match",
+        "reason": "Ideal soil match, low water requirement, suitable for year-round seasons",
+        "growthForm": "TREE",
+        "spacingMeters": 6
+      },
+      {
+        "cropName": "Almond (Badam)",
+        "category": "FRUIT",
+        "totalScore": 93.255,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 14,
+          "tempScore": 16.38,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 8.875,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "93.25% Match",
+        "reason": "Ideal soil match, low water requirement, suitable for year-round seasons",
+        "growthForm": "TREE",
+        "spacingMeters": 5
+      },
+      {
+        "cropName": "Ber (Jujube)",
+        "category": "FRUIT",
+        "totalScore": 92.81029411764706,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 14,
+          "tempScore": 15.935294117647057,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 8.875,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "92.81% Match",
+        "reason": "Ideal soil match, low water requirement, suitable for year-round seasons",
+        "growthForm": "SHRUB",
+        "spacingMeters": 5
+      }
+    ]
+  },
+  {
+    "name": "FODDER - Clay Rabi with moderate salinity and low water",
+    "input": {
+      "soilType": "CLAY",
+      "soilPh": 7.8,
+      "temperature": 18,
+      "rainfall": 4,
+      "humidity": 55,
+      "waterAvailability": "LOW",
+      "season": "RABI",
+      "category": "FODDER",
+      "soilSalinity": "MODERATE"
+    },
+    "expected": [
+      {
+        "cropName": "Oats (Jai)",
+        "category": "FODDER",
+        "totalScore": 89.02,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 16.92,
+          "tempScore": 17.099999999999998,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 10,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "89.02% Match",
+        "reason": "Ideal soil match, ideal for rabi season, moderate humidity preference",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Rye Grass",
+        "category": "FODDER",
+        "totalScore": 80.74000000000001,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 16.92,
+          "tempScore": 17.82,
+          "waterScore": 0,
+          "seasonScore": 14,
+          "humidityScore": 10,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "80.74% Match",
+        "reason": "Ideal soil match, ideal for rabi season, moderate humidity preference",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Berseem",
+        "category": "FODDER",
+        "totalScore": 74.84,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 16.92,
+          "tempScore": 16.919999999999998,
+          "waterScore": 0,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "74.84% Match",
+        "reason": "Ideal soil match, ideal for rabi season, optimal soil pH",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Shaftal (Persian Clover)",
+        "category": "FODDER",
+        "totalScore": 69.84,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 16.92,
+          "tempScore": 16.919999999999998,
+          "waterScore": 0,
+          "seasonScore": 14,
+          "humidityScore": 10,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": -10
+        },
+        "matchLabel": "69.84% Match",
+        "reason": "Ideal soil match, ideal for rabi season, moderate humidity preference",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Mustard Fodder (Toria)",
+        "category": "FODDER",
+        "totalScore": 66.74000000000001,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 16.92,
+          "tempScore": 17.82,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 10,
+          "rotationAdjustment": 0,
+          "npkAdjustment": null,
+          "salinityAdjustment": -10
+        },
+        "matchLabel": "66.74% Match",
+        "reason": "Low water requirement, ideal for rabi season, moderate humidity preference",
+        "growthForm": null,
+        "spacingMeters": null
+      }
+    ]
+  },
+  {
+    "name": "CROP - Extreme cold & acidic chalky soil",
+    "input": {
+      "soilType": "CHALKY",
+      "soilPh": 4,
+      "temperature": 4,
+      "rainfall": 0,
+      "humidity": 25,
+      "waterAvailability": "LOW",
+      "season": "RABI",
+      "category": "CROP",
+      "nitrogenLevel": "LOW",
+      "phosphorusLevel": "LOW",
+      "potassiumLevel": "LOW",
+      "soilSalinity": "HIGH"
+    },
+    "expected": [
+      {
+        "cropName": "Barley (Jau)",
+        "category": "CROP",
+        "totalScore": 59.025,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 10.8,
+          "tempScore": 3.5999999999999996,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 9.625,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 0,
+          "salinityAdjustment": 3
+        },
+        "matchLabel": "59.02% Match",
+        "reason": "Low water requirement, ideal for rabi season, excellent salinity tolerance fit",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Canola / Rapeseed-Mustard",
+        "category": "CROP",
+        "totalScore": 45,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 10.8,
+          "tempScore": 7.199999999999999,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 0,
+          "salinityAdjustment": -10
+        },
+        "matchLabel": "45% Match",
+        "reason": "Low water requirement, ideal for rabi season, optimal soil pH",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Sorghum Grain (Jowar - Grain Type)",
+        "category": "CROP",
+        "totalScore": 43.225,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 12.6,
+          "tempScore": 0,
+          "waterScore": 18,
+          "seasonScore": 0,
+          "humidityScore": 9.625,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 0,
+          "salinityAdjustment": 3
+        },
+        "matchLabel": "43.23% Match",
+        "reason": "Low water requirement, excellent salinity tolerance fit, low humidity preference",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Chickpea / Gram (Chana)",
+        "category": "CROP",
+        "totalScore": 42.625,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 10.8,
+          "tempScore": 7.199999999999999,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 9.625,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 1,
+          "salinityAdjustment": -18
+        },
+        "matchLabel": "42.63% Match",
+        "reason": "Low water requirement, ideal for rabi season, excellent soil nutrient alignment",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Masoor (Lentil)",
+        "category": "CROP",
+        "totalScore": 42.625,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 10.8,
+          "tempScore": 7.199999999999999,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 9.625,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 1,
+          "salinityAdjustment": -18
+        },
+        "matchLabel": "42.63% Match",
+        "reason": "Low water requirement, ideal for rabi season, excellent soil nutrient alignment",
+        "growthForm": null,
+        "spacingMeters": null
+      }
+    ]
+  },
+  {
+    "name": "FRUIT - High humidity warm silty soil",
+    "input": {
+      "soilType": "SILTY",
+      "soilPh": 6.2,
+      "temperature": 28,
+      "rainfall": 25,
+      "humidity": 82,
+      "waterAvailability": "HIGH",
+      "season": "KHARIF",
+      "category": "FRUIT",
+      "nitrogenLevel": "MEDIUM",
+      "phosphorusLevel": "MEDIUM",
+      "potassiumLevel": "HIGH",
+      "soilSalinity": "NORMAL"
+    },
+    "expected": [
+      {
+        "cropName": "Banana (Kela)",
+        "category": "FRUIT",
+        "totalScore": 103.9,
+        "breakdown": {
+          "soilScore": 22,
+          "phScore": 17.82,
+          "tempScore": 16.38,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 9.7,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "100% Match",
+        "reason": "Ideal soil match, high water requirement, suitable for year-round seasons",
+        "growthForm": "TREE",
+        "spacingMeters": 2.5
+      },
+      {
+        "cropName": "Papaya",
+        "category": "FRUIT",
+        "totalScore": 85.62,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.46,
+          "tempScore": 17.46,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 9.7,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 9,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "85.62% Match",
+        "reason": "High water requirement, suitable for year-round seasons, excellent soil nutrient alignment",
+        "growthForm": "TREE",
+        "spacingMeters": 2
+      },
+      {
+        "cropName": "Litchi",
+        "category": "FRUIT",
+        "totalScore": 82.62,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.82,
+          "tempScore": 17.099999999999998,
+          "waterScore": 18,
+          "seasonScore": 14,
+          "humidityScore": 9.7,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "82.62% Match",
+        "reason": "High water requirement, suitable for year-round seasons, excellent soil nutrient alignment",
+        "growthForm": "TREE",
+        "spacingMeters": 8
+      },
+      {
+        "cropName": "Mango (Aam)",
+        "category": "FRUIT",
+        "totalScore": 71.28999999999999,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.19,
+          "tempScore": 17.099999999999998,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 9,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "71.29% Match",
+        "reason": "Suitable for year-round seasons, excellent soil nutrient alignment, optimal soil pH",
+        "growthForm": "TREE",
+        "spacingMeters": 10
+      },
+      {
+        "cropName": "Grapefruit (Chakotra)",
+        "category": "FRUIT",
+        "totalScore": 70.84,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.82,
+          "tempScore": 16.02,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 9,
+          "salinityAdjustment": 0
+        },
+        "matchLabel": "70.84% Match",
+        "reason": "Suitable for year-round seasons, excellent soil nutrient alignment, optimal soil pH",
+        "growthForm": "TREE",
+        "spacingMeters": 5
+      }
+    ]
+  },
+  {
+    "name": "FODDER - Peaty Kharif high water with NPK only",
+    "input": {
+      "soilType": "PEATY",
+      "soilPh": 6.5,
+      "temperature": 30,
+      "rainfall": 8,
+      "humidity": 72,
+      "waterAvailability": "HIGH",
+      "season": "KHARIF",
+      "category": "FODDER",
+      "nitrogenLevel": "HIGH",
+      "phosphorusLevel": "HIGH",
+      "potassiumLevel": "MEDIUM"
+    },
+    "expected": [
+      {
+        "cropName": "Napier Grass",
+        "category": "FODDER",
+        "totalScore": 73.7,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 18,
+          "tempScore": 18,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 8.7,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "73.7% Match",
+        "reason": "Optimal soil pH, perfect temperature range, suitable for year-round seasons",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Maize Fodder",
+        "category": "FODDER",
+        "totalScore": 66.4,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.099999999999998,
+          "tempScore": 15.299999999999999,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "66.4% Match",
+        "reason": "Ideal for kharif season, excellent soil nutrient alignment, optimal soil pH",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Blue Panic Grass",
+        "category": "FODDER",
+        "totalScore": 66.1,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.099999999999998,
+          "tempScore": 18,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 3,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "66.1% Match",
+        "reason": "Perfect temperature range, suitable for year-round seasons, excellent soil nutrient alignment",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Sesbania (Dhaincha / Jantar)",
+        "category": "FODDER",
+        "totalScore": 63.650000000000006,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 16.650000000000002,
+          "tempScore": 18,
+          "waterScore": 9,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 1,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "63.65% Match",
+        "reason": "Perfect temperature range, ideal for kharif season, excellent soil nutrient alignment",
+        "growthForm": null,
+        "spacingMeters": null
+      },
+      {
+        "cropName": "Sudan Grass",
+        "category": "FODDER",
+        "totalScore": 60.099999999999994,
+        "breakdown": {
+          "soilScore": 0,
+          "phScore": 17.099999999999998,
+          "tempScore": 18,
+          "waterScore": 0,
+          "seasonScore": 14,
+          "humidityScore": 5,
+          "rotationAdjustment": 0,
+          "npkAdjustment": 6,
+          "salinityAdjustment": null
+        },
+        "matchLabel": "60.1% Match",
+        "reason": "Perfect temperature range, ideal for kharif season, excellent soil nutrient alignment",
+        "growthForm": null,
+        "spacingMeters": null
+      }
+    ]
+  }
+]

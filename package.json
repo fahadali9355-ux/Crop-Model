@@ -1,0 +1,20 @@
+{
+  "name": "crop-model",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Crop & Land Analyzer scoring engine extracted from LandCraft",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "~5.8.2",
+    "vitest": "^4.1.9"
+  }
+}
