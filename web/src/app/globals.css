@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #faf6ee;
+  --bg-cream-elevated: #fffdf8;
+  --bg-cream-muted: #f2ead9;
+  --bg-cream-deep: #e8dec8;
+  --green-deep: #123c2d;
+  --green-primary: #1b523e;
+  --green-soft: #e4efe9;
+  --amber-accent: #d97706;
+  --amber-dark: #92400e;
+  --amber-soft: #fef3c7;
+  --ink-primary: #13221b;
+  --ink-secondary: #43574d;
+  --border-subtle: #d8ceb8;
+  --error-bg: #fee2e2;
+  --error-ink: #991b1b;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    background-color: var(--bg-cream);
+    color: var(--ink-primary);
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-fraunces), Georgia, serif;
+  }
+}
+
+/* Custom subtle scrollbar */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 9999px;
+}
+
+/* Accessible focus ring */
+*:focus-visible {
+  outline: 2px solid var(--amber-accent);
+  outline-offset: 2px;
+}

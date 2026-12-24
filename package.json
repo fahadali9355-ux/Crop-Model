@@ -7,13 +7,15 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "try": "tsx scripts/try.ts"
   },
   "dependencies": {
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "~5.8.2",
     "vitest": "^4.1.9"
   }

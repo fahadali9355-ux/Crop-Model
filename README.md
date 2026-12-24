@@ -27,6 +27,32 @@ npm run typecheck
 npm test
 ```
 
+### Interactive CLI
+
+```powershell
+npm run try
+```
+
+### Web UI (`web/`)
+
+From the repository root (PowerShell):
+
+```powershell
+cd web
+npm install
+npm run dev
+```
+
+Then open [http://localhost:3000](http://localhost:3000) in your browser.
+
+To typecheck and build `web/` for production:
+
+```powershell
+cd web
+npm run typecheck
+npm run build
+```
+
 ---
 
 ## Input & Output Format
