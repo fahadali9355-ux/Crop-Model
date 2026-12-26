@@ -48,8 +48,8 @@ export async function GET(request: NextRequest) {
   const latRaw = request.nextUrl.searchParams.get("lat");
   const lonRaw = request.nextUrl.searchParams.get("lon");
 
-  const lat = latRaw !== null ? Number(latRaw) : NaN;
-  const lon = lonRaw !== null ? Number(lonRaw) : NaN;
+  const lat = latRaw !== null && latRaw.trim() !== "" ? Number(latRaw) : NaN;
+  const lon = lonRaw !== null && lonRaw.trim() !== "" ? Number(lonRaw) : NaN;
 
   if (
     !Number.isFinite(lat) ||

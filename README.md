@@ -55,6 +55,50 @@ npm run build
 
 ---
 
+## Machine Learning Recommender (`ml/`)
+
+The ML recommender is the primary crop predictor in the web UI, trained on `ml/data/Crop_recommendation.csv` (**2,200 rows, 22 crops**, 100 samples per class, 0 missing values, 0 duplicates).
+
+- **Dataset Source:** Crop Recommendation Dataset on Kaggle by **Atharva Ingle** (`N`, `P`, `K` content ratio dataset values, `temperature` in °C, `humidity` in %, `ph`, `rainfall` in mm, `label`).
+
+### Setup & Train (`ml/`)
+
+From the repository root (PowerShell):
+
+```powershell
+py -3.13 -m venv ml\.venv
+ml\.venv\Scripts\python.exe -m pip install -r ml\requirements.txt
+ml\.venv\Scripts\python.exe ml\train.py
+```
+
+Artifacts are saved to `ml/artifacts/`: `model.joblib`, `metrics.json`, `confusion_matrix.png`, and `feature_importance.png`.
+
+### Run the ML Inference API (`127.0.0.1:8000`)
+
+```powershell
+ml\.venv\Scripts\python.exe -m uvicorn ml.api:app --host 127.0.0.1 --port 8000
+```
+
+### Model Comparison (5-Fold Stratified CV on 1,760 Training Rows)
+
+| Model | CV Accuracy (Mean ± Std) | CV Macro F1 (Mean ± Std) |
+| :--- | :--- | :--- |
+| Logistic Regression (StandardScaler) | `0.9682 ± 0.0066` | `0.9678 ± 0.0068` |
+| KNN (StandardScaler, k=5) | `0.9653 ± 0.0121` | `0.9650 ± 0.0124` |
+| Decision Tree | `0.9852 ± 0.0068` | `0.9852 ± 0.0068` |
+| **Random Forest (200 trees)** | **`0.9943 ± 0.0048`** | **`0.9943 ± 0.0048`** |
+
+- **Selected Model:** Random Forest — **Held-out Test Accuracy (440 rows): `0.9955`**, **Test Macro F1: `0.9955`**.
+
+### ML Limitations
+
+1. **Synthetic/curated dataset:** The Kaggle dataset has cleanly separated clusters for 22 crops; real-world field data with noisy soil tests will have lower accuracy than `99.55%`.
+2. **22-crop scope:** Only the 22 crops in `Crop_recommendation.csv` can be predicted by the ML model (whereas the rule-based comparison covers 95 Pakistan-oriented crops/fruits/fodders).
+3. **Rainfall unit mismatch with live weather:** The ML model expects seasonal/annual rainfall in `mm` (`20–299 mm` in the dataset), whereas live Open-Meteo current rainfall is instantaneous/hourly `mm`.
+4. **No soil texture/salinity/rotation features:** The ML model uses `N`, `P`, `K`, `temperature`, `humidity`, `ph`, and `rainfall` only; soil type, salinity, and previous crop are evaluated only in the rule-based comparison.
+
+---
+
 ## Input & Output Format
 
 ### `analyzeLand(input, options?)`

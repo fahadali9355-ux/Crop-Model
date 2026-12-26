@@ -68,12 +68,35 @@ export interface CropAnalyzerResponse {
   recommendations: ScoredCropItem[];
 }
 
+export interface MlPredictionItem {
+  crop: string;
+  probability: number;
+}
+
+export interface MlPredictResponse {
+  model_name: string;
+  test_accuracy?: number | null;
+  predictions: MlPredictionItem[];
+}
+
+export interface MlNumericInputs {
+  N: number;
+  P: number;
+  K: number;
+  temperature: number;
+  humidity: number;
+  ph: number;
+  rainfall: number;
+}
+
 export interface SavedHistoryEntry {
   id: string;
   createdAt: string;
   locationLabel: string;
   inputData: AnalyzerRequestPayload;
   results: CropAnalyzerResponse;
+  mlInputs?: MlNumericInputs | null;
+  mlResults?: MlPredictResponse | null;
 }
 
 export const CATEGORY_OPTIONS: Array<{
