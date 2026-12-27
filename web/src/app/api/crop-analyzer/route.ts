@@ -20,6 +20,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json(
+      { error: "Request body must be a JSON object." },
+      { status: 400 }
+    );
+  }
+
+  for (const [key, val] of Object.entries(body as Record<string, unknown>)) {
+    if (typeof val === "string" && val.trim() === "") {
+      return NextResponse.json(
+        { error: `Field "${key}" must not be an empty string.` },
+        { status: 400 }
+      );
+    }
+  }
+
   const parsed = AnalyzeLandSchema.safeParse(body);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];

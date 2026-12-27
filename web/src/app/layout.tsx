@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import React from "react";
 import { MotionProvider } from "@/components/MotionProvider";
+import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -32,7 +33,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body className="min-h-screen bg-[#FAF6EE] text-[#13221B] selection:bg-[#FEF3C7] selection:text-[#123C2D]">
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <Navbar />
+          {children}
+        </MotionProvider>
       </body>
     </html>
   );

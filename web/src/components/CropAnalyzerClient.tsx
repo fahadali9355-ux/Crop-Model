@@ -12,8 +12,6 @@ import {
   type CategoryValue,
   type CropAnalyzerResponse,
   type LocationResult,
-  type MlNumericInputs,
-  type MlPredictResponse,
   type NutrientValue,
   type SalinityValue,
   type SavedHistoryEntry,
@@ -48,6 +46,8 @@ import {
   TuneIcon,
 } from "@/components/Icons";
 import { ScoreBreakdownChart } from "@/components/ScoreBreakdownChart";
+import { NumericInput } from "@/components/NumericInput";
+import { RULE_FIELD_LIMITS } from "@/lib/validation";
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState<T>(value);
@@ -61,7 +61,7 @@ function useDebounce<T>(value: T, delay: number): T {
 const STEPS = [
   { id: 1, title: "Location & Focus" },
   { id: 2, title: "Soil & Water" },
-  { id: 3, title: "Lab & Climate (ML)" },
+  { id: 3, title: "Nutrients (Optional)" },
 ] as const;
 
 interface CropAnalyzerClientProps {
@@ -72,40 +72,37 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
   /* ── Step state ── */
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
-  /* ── Form state ── */
-  const [category, setCategory] = useState<CategoryValue>("CROP");
-  const [soilType, setSoilType] = useState<SoilTypeValue>("LOAMY");
+  /* ── Required fields (no silent defaults) ── */
+  const [category, setCategory] = useState<"" | CategoryValue>("");
+  const [soilType, setSoilType] = useState<"" | SoilTypeValue>("");
+  const [waterAvailability, setWaterAvailability] = useState<"" | WaterValue>("");
+  const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(
+    null
+  );
+
+  /* ── Optional fields ── */
   const [soilPh, setSoilPh] = useState<string>("");
-  const [waterAvailability, setWaterAvailability] = useState<WaterValue>("MEDIUM");
   const [previousCrop, setPreviousCrop] = useState<string>("");
   const [soilSalinity, setSoilSalinity] = useState<"" | SalinityValue>("");
   const [nitrogenLevel, setNitrogenLevel] = useState<"" | NutrientValue>("");
   const [phosphorusLevel, setPhosphorusLevel] = useState<"" | NutrientValue>("");
   const [potassiumLevel, setPotassiumLevel] = useState<"" | NutrientValue>("");
 
-  /* ── ML numeric inputs (dataset units; never derived from LOW/MEDIUM/HIGH) ── */
-  const [mlNitrogen, setMlNitrogen] = useState<string>("90");
-  const [mlPhosphorus, setMlPhosphorus] = useState<string>("42");
-  const [mlPotassium, setMlPotassium] = useState<string>("43");
-  const [mlTemperature, setMlTemperature] = useState<string>("");
-  const [mlHumidity, setMlHumidity] = useState<string>("");
-  const [mlRainfall, setMlRainfall] = useState<string>("200");
-  const [weatherPrefillLoading, setWeatherPrefillLoading] = useState<boolean>(false);
+  /* ── Step / field validation messages ── */
+  const [step1Attempted, setStep1Attempted] = useState<boolean>(false);
+  const [step2Attempted, setStep2Attempted] = useState<boolean>(false);
+  const [locationValidationError, setLocationValidationError] = useState<string | null>(
+    null
+  );
 
   /* ── Location search state ── */
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(
-    null
-  );
   const [searchResults, setSearchResults] = useState<LocationResult[]>([]);
   const [searchLoading, setSearchLoading] = useState<boolean>(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [noResults, setNoResults] = useState<boolean>(false);
   const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
   const [activeOptionIndex, setActiveOptionIndex] = useState<number>(-1);
-  const [locationValidationError, setLocationValidationError] = useState<string | null>(
-    null
-  );
   const [geoLoading, setGeoLoading] = useState<boolean>(false);
 
   /* ── Results & History state ── */
@@ -123,11 +120,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
     "Checking live weather conditions for your land..."
   );
   const [results, setResults] = useState<CropAnalyzerResponse | null>(null);
-  const [mlResults, setMlResults] = useState<MlPredictResponse | null>(null);
-  const [mlError, setMlError] = useState<{
-    message: string;
-    mlUnavailable?: boolean;
-  } | null>(null);
   const [submitError, setSubmitError] = useState<{
     message: string;
     isWeather: boolean;
@@ -135,7 +127,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
   const [lastPayload, setLastPayload] = useState<AnalyzerRequestPayload | null>(
     null
   );
-  const [lastMlInputs, setLastMlInputs] = useState<MlNumericInputs | null>(null);
   const [expandedCrops, setExpandedCrops] = useState<Record<string, boolean>>({});
 
   /* ── Previous crop autocomplete state ── */
@@ -233,43 +224,12 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
     nitrogenLevel,
     phosphorusLevel,
     potassiumLevel,
-    mlNitrogen,
-    mlPhosphorus,
-    mlPotassium,
-    mlTemperature,
-    mlHumidity,
-    mlRainfall,
   ]);
 
   const showToast = (message: string, type: "success" | "error") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3200);
   };
-
-  const prefillLiveWeather = useCallback(async (lat: number, lon: number) => {
-    setWeatherPrefillLoading(true);
-    try {
-      const res = await fetch(
-        `/api/weather?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`,
-        { signal: AbortSignal.timeout(6000) }
-      );
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        temperature?: number;
-        humidity?: number;
-      };
-      if (typeof data.temperature === "number") {
-        setMlTemperature(String(Number(data.temperature.toFixed(1))));
-      }
-      if (typeof data.humidity === "number") {
-        setMlHumidity(String(Math.round(data.humidity)));
-      }
-    } catch {
-      // Non-blocking: user can still type temperature/humidity manually
-    } finally {
-      setWeatherPrefillLoading(false);
-    }
-  }, []);
 
   /* ── GPS handler ── */
   const handleUseLocation = () => {
@@ -290,7 +250,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
         const lng = position.coords.longitude;
         const fallbackLabel = `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E (GPS)`;
 
-        // Set coordinates immediately so analysis is never blocked
         setSelectedLocation({
           label: fallbackLabel,
           latitude: lat,
@@ -299,9 +258,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
         setSearchQuery("");
         setDropdownOpen(false);
         setGeoLoading(false);
-        void prefillLiveWeather(lat, lng);
 
-        // Best-effort reverse geocoding on button click only
         void fetch(
           `/api/reverse-geocode?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lng))}`,
           { signal: AbortSignal.timeout(9000) }
@@ -323,7 +280,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
             });
           })
           .catch(() => {
-            // Keep raw coordinate label on failure or timeout
+            // Keep coordinate label on failure
           });
       },
       (err) => {
@@ -356,7 +313,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
     setNoResults(false);
     setActiveOptionIndex(-1);
     setLocationValidationError(null);
-    void prefillLiveWeather(loc.latitude, loc.longitude);
   };
 
   const clearLocation = () => {
@@ -370,9 +326,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
   const filteredPrevCrops = React.useMemo(() => {
     const q = previousCrop.trim().toLowerCase();
     if (!q) return cropNames.slice(0, 8);
-    return cropNames
-      .filter((name) => name.toLowerCase().includes(q))
-      .slice(0, 8);
+    return cropNames.filter((name) => name.toLowerCase().includes(q)).slice(0, 8);
   }, [cropNames, previousCrop]);
 
   const handlePrevCropKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -430,122 +384,115 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
     }
   };
 
-  const submitAnalysis = useCallback(
-    async (
-      payload: AnalyzerRequestPayload,
-      mlPayload: MlNumericInputs | null,
-      mlMissingNote: string | null
-    ) => {
-      setLoading(true);
-      setSubmitError(null);
-      setMlError(null);
-      setResults(null);
-      setMlResults(null);
-      setActiveTab("results");
-      setLoadingMessage("Checking live weather conditions and running ML + rule models...");
+  const phTrimmed = soilPh.trim();
+  const phParsed = phTrimmed === "" ? null : Number(phTrimmed);
+  const phError =
+    phTrimmed !== "" &&
+    (phParsed === null ||
+      !Number.isFinite(phParsed) ||
+      phParsed < RULE_FIELD_LIMITS.soilPh.min ||
+      phParsed > RULE_FIELD_LIMITS.soilPh.max)
+      ? `Soil pH must be a number between ${RULE_FIELD_LIMITS.soilPh.min} and ${RULE_FIELD_LIMITS.soilPh.max}.`
+      : null;
 
-      slowTimerRef.current = setTimeout(() => {
-        setLoadingMessage("This is taking a bit longer than usual, hang tight...");
-      }, 5000);
+  const isStep1Valid = Boolean(category && selectedLocation);
+  const isStep2Valid = Boolean(soilType && waterAvailability && !phError);
+  const isFormReady = isStep1Valid && isStep2Valid;
 
-      try {
-        const rulePromise = fetch("/api/crop-analyzer", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-        const mlPromise = mlPayload
-          ? fetch("/api/ml-predict", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(mlPayload),
-            })
-          : Promise.resolve(null);
-
-        const [ruleRes, mlRes] = await Promise.all([rulePromise, mlPromise]);
-
-        // Process ML prediction result
-        if (!mlPayload) {
-          setMlError({
-            message:
-              mlMissingNote ??
-              "Enter numeric N, P, K, temperature, humidity, soil pH, and rainfall to run ML prediction.",
-          });
-        } else if (mlRes) {
-          const mlData = await mlRes.json().catch(() => null);
-          if (!mlRes.ok) {
-            setMlError({
-              message:
-                mlData && typeof mlData === "object" && "error" in mlData
-                  ? String(mlData.error)
-                  : "ML prediction failed.",
-              mlUnavailable:
-                mlRes.status === 503 ||
-                Boolean(
-                  mlData &&
-                    typeof mlData === "object" &&
-                    "mlUnavailable" in mlData &&
-                    mlData.mlUnavailable
-                ),
-            });
-          } else {
-            setMlResults(mlData as MlPredictResponse);
-          }
-        }
-
-        // Process rule-based comparison result
-        const ruleData = await ruleRes.json();
-        if (!ruleRes.ok) {
-          const isWeather = ruleRes.status === 502;
-          setSubmitError({
-            message: isWeather
-              ? "We couldn't fetch live weather data for this location. Please try again."
-              : ruleData.error || "An error occurred while fetching recommendations.",
-            isWeather,
-          });
-          return;
-        }
-
-        setResults(ruleData);
-        setExpandedCrops({});
-      } catch {
-        setSubmitError({
-          message:
-            "Something went wrong connecting to the server. Please check your connection and try again.",
-          isWeather: false,
-        });
-      } finally {
-        if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
-        setLoading(false);
+  const handleStepChange = (target: 1 | 2 | 3) => {
+    if (target === 1) {
+      setCurrentStep(1);
+      return;
+    }
+    if (!isStep1Valid) {
+      setStep1Attempted(true);
+      if (!selectedLocation) {
+        setLocationValidationError("Please search and select your location first.");
       }
-    },
-    []
-  );
+      setCurrentStep(1);
+      return;
+    }
+    if (target === 3 && !isStep2Valid) {
+      setStep2Attempted(true);
+      setCurrentStep(2);
+      return;
+    }
+    setCurrentStep(target);
+  };
+
+  const submitAnalysis = useCallback(async (payload: AnalyzerRequestPayload) => {
+    setLoading(true);
+    setSubmitError(null);
+    setResults(null);
+    setActiveTab("results");
+    setLoadingMessage("Checking live weather conditions for your land...");
+
+    slowTimerRef.current = setTimeout(() => {
+      setLoadingMessage("This is taking a bit longer than usual, hang tight...");
+    }, 5000);
+
+    try {
+      const response = await fetch("/api/crop-analyzer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const isWeather = response.status === 502;
+        setSubmitError({
+          message: isWeather
+            ? "We couldn't fetch live weather data for this location. Please try again."
+            : data.error || "An error occurred while fetching recommendations.",
+          isWeather,
+        });
+        return;
+      }
+
+      setResults(data);
+      setExpandedCrops({});
+    } catch {
+      setSubmitError({
+        message:
+          "Something went wrong connecting to the server. Please check your connection and try again.",
+        isWeather: false,
+      });
+    } finally {
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      setLoading(false);
+    }
+  }, []);
 
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!selectedLocation) {
+    if (!isStep1Valid) {
+      setStep1Attempted(true);
+      if (!selectedLocation) {
+        setLocationValidationError("Please search and select your location first.");
+      }
       setCurrentStep(1);
-      setLocationValidationError("Please search and select your location first.");
-      setTimeout(() => searchInputRef.current?.focus(), 60);
+      return;
+    }
+
+    if (!isStep2Valid) {
+      setStep2Attempted(true);
+      setCurrentStep(2);
       return;
     }
 
     const payload: AnalyzerRequestPayload = {
-      latitude: selectedLocation.latitude,
-      longitude: selectedLocation.longitude,
-      soilType,
-      waterAvailability,
-      category,
+      latitude: selectedLocation!.latitude,
+      longitude: selectedLocation!.longitude,
+      soilType: soilType as SoilTypeValue,
+      waterAvailability: waterAvailability as WaterValue,
+      category: category as CategoryValue,
     };
 
-    if (soilPh.trim() !== "") {
-      const phVal = parseFloat(soilPh);
-      if (!Number.isNaN(phVal)) {
-        payload.soilPh = phVal;
-      }
+    if (phParsed !== null) {
+      payload.soilPh = phParsed;
     }
 
     if (category !== "FRUIT" && previousCrop.trim() !== "") {
@@ -557,56 +504,13 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
     if (phosphorusLevel !== "") payload.phosphorusLevel = phosphorusLevel;
     if (potassiumLevel !== "") payload.potassiumLevel = potassiumLevel;
 
-    // Build ML numeric payload strictly from numeric inputs (never from LOW/MEDIUM/HIGH)
-    const parseNum = (raw: string): number | null => {
-      if (raw.trim() === "") return null;
-      const n = Number(raw);
-      return Number.isFinite(n) ? n : null;
-    };
-
-    const nVal = parseNum(mlNitrogen);
-    const pVal = parseNum(mlPhosphorus);
-    const kVal = parseNum(mlPotassium);
-    const tempVal = parseNum(mlTemperature);
-    const humVal = parseNum(mlHumidity);
-    const phValForMl = parseNum(soilPh === "" ? "6.5" : soilPh);
-    const rainVal = parseNum(mlRainfall);
-
-    const missingFields: string[] = [];
-    if (nVal === null) missingFields.push("N (dataset value)");
-    if (pVal === null) missingFields.push("P (dataset value)");
-    if (kVal === null) missingFields.push("K (dataset value)");
-    if (tempVal === null) missingFields.push("Temperature (°C)");
-    if (humVal === null) missingFields.push("Humidity (%)");
-    if (phValForMl === null) missingFields.push("Soil pH");
-    if (rainVal === null) missingFields.push("Rainfall (mm)");
-
-    const mlPayload: MlNumericInputs | null =
-      missingFields.length === 0
-        ? {
-            N: nVal!,
-            P: pVal!,
-            K: kVal!,
-            temperature: tempVal!,
-            humidity: humVal!,
-            ph: phValForMl!,
-            rainfall: rainVal!,
-          }
-        : null;
-
-    const mlMissingNote =
-      missingFields.length > 0
-        ? `ML prediction skipped — missing numeric fields: ${missingFields.join(", ")}.`
-        : null;
-
     setLastPayload(payload);
-    setLastMlInputs(mlPayload);
-    await submitAnalysis(payload, mlPayload, mlMissingNote);
+    await submitAnalysis(payload);
   };
 
   const handleRetry = () => {
     if (lastPayload) {
-      void submitAnalysis(lastPayload, lastMlInputs, null);
+      void submitAnalysis(lastPayload);
     }
   };
 
@@ -624,8 +528,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
         `${lastPayload.latitude.toFixed(4)}, ${lastPayload.longitude.toFixed(4)}`,
       inputData: lastPayload,
       results,
-      mlInputs: lastMlInputs,
-      mlResults,
     };
 
     const res = saveHistoryEntry(entry);
@@ -662,17 +564,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
       longitude: input.longitude,
     });
     setLastPayload(input);
-    setMlResults(item.mlResults ?? null);
-    setLastMlInputs(item.mlInputs ?? null);
-    setMlError(null);
-    if (item.mlInputs) {
-      setMlNitrogen(String(item.mlInputs.N));
-      setMlPhosphorus(String(item.mlInputs.P));
-      setMlPotassium(String(item.mlInputs.K));
-      setMlTemperature(String(item.mlInputs.temperature));
-      setMlHumidity(String(item.mlInputs.humidity));
-      setMlRainfall(String(item.mlInputs.rainfall));
-    }
     setSaved(true);
   };
 
@@ -704,10 +595,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
             exit={{ opacity: 0, y: -12 }}
             role="status"
             aria-live="polite"
-            className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-md text-sm font-medium ${toast.type === "success"
-              ? "border-[#1B523E]/25 bg-[#E4EFE9]/95 text-[#123C2D]"
-              : "border-[#991B1B]/25 bg-[#FEE2E2]/95 text-[#991B1B]"
-              }`}
+            className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-md text-sm font-medium ${
+              toast.type === "success"
+                ? "border-[#1B523E]/25 bg-[#E4EFE9]/95 text-[#123C2D]"
+                : "border-[#991B1B]/25 bg-[#FEE2E2]/95 text-[#991B1B]"
+            }`}
           >
             {toast.type === "success" ? (
               <CheckCircleIcon className="w-5 h-5 shrink-0" />
@@ -724,21 +616,22 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
         <header className="mb-6 flex flex-col gap-4 lg:mb-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#D8CEB8] bg-[#FFFDF8] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#1B523E]">
-              <SproutIcon className="w-4 h-4 text-[#D97706]" />
-              <span>Precision Land Suitability</span>
+              <TuneIcon className="w-4 h-4 text-[#D97706]" />
+              <span>95-Crop Deterministic Engine</span>
             </div>
             <h1 className="font-display text-3xl font-bold tracking-tight text-[#123C2D] sm:text-4xl">
-              Crop &amp; Land Analyzer
+              Rule-Based Land Analysis
             </h1>
             <p className="mt-1.5 max-w-2xl text-base text-[#43574D]">
-              Evaluate land potential using soil conditions, seasonal climate averages, and live Open-Meteo weather.
+              Evaluate land potential using soil type, water availability, seasonal Open-Meteo climate averages, and optional lab/rotation parameters.
             </p>
           </div>
 
           {/* Desktop Weather Strip */}
           <div
-            className={`hidden lg:flex items-center gap-6 rounded-2xl border border-[#D8CEB8] bg-[#FFFDF8] px-5 py-3.5 shadow-sm transition-opacity ${results ? "opacity-100" : "opacity-70"
-              }`}
+            className={`hidden lg:flex items-center gap-6 rounded-2xl border border-[#D8CEB8] bg-[#FFFDF8] px-5 py-3.5 shadow-sm transition-opacity ${
+              results ? "opacity-100" : "opacity-70"
+            }`}
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
@@ -793,13 +686,14 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                     <li key={step.id}>
                       <button
                         type="button"
-                        onClick={() => setCurrentStep(step.id)}
-                        className={`w-full rounded-xl border px-3 py-2.5 text-left transition-all ${isActive
-                          ? "border-[#123C2D] bg-[#123C2D] text-[#FAF6EE] shadow-sm"
-                          : isCompleted
-                            ? "border-[#1B523E]/30 bg-[#E4EFE9] text-[#123C2D]"
-                            : "border-[#D8CEB8] bg-[#FAF6EE] text-[#43574D] hover:bg-[#F2EAD9]"
-                          }`}
+                        onClick={() => handleStepChange(step.id)}
+                        className={`w-full rounded-xl border px-3 py-2.5 text-left transition-all ${
+                          isActive
+                            ? "border-[#123C2D] bg-[#123C2D] text-[#FAF6EE] shadow-sm"
+                            : isCompleted
+                              ? "border-[#1B523E]/30 bg-[#E4EFE9] text-[#123C2D]"
+                              : "border-[#D8CEB8] bg-[#FAF6EE] text-[#43574D] hover:bg-[#F2EAD9]"
+                        }`}
                       >
                         <span className="block text-[11px] font-bold uppercase tracking-wider opacity-80">
                           Step {step.id}
@@ -814,7 +708,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
               </ol>
             </nav>
 
-            <form onSubmit={handleAnalyze} className="space-y-6">
+            <form onSubmit={handleAnalyze} noValidate className="space-y-6">
               <AnimatePresence mode="wait">
                 {currentStep === 1 && (
                   <motion.div
@@ -825,10 +719,10 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    {/* Category Selector */}
+                    {/* Category Selector (Required) */}
                     <div>
                       <span className="mb-2.5 block text-sm font-semibold text-[#123C2D]">
-                        Analysis Focus
+                        Analysis Focus <span className="text-[#991B1B]">*</span>
                       </span>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         {CATEGORY_OPTIONS.map((cat) => {
@@ -836,10 +730,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                           return (
                             <label
                               key={cat.value}
-                              className={`cursor-pointer rounded-xl border p-3.5 transition-all ${checked
-                                ? "border-[#123C2D] bg-[#E4EFE9] ring-1 ring-[#123C2D]"
-                                : "border-[#D8CEB8] bg-[#FAF6EE] hover:bg-[#F2EAD9]"
-                                }`}
+                              className={`cursor-pointer rounded-xl border p-3.5 transition-all ${
+                                checked
+                                  ? "border-[#123C2D] bg-[#E4EFE9] ring-1 ring-[#123C2D]"
+                                  : "border-[#D8CEB8] bg-[#FAF6EE] hover:bg-[#F2EAD9]"
+                              }`}
                             >
                               <input
                                 type="radio"
@@ -864,15 +759,20 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                           );
                         })}
                       </div>
+                      {step1Attempted && !category && (
+                        <p className="mt-1.5 text-sm text-[#991B1B]" role="alert">
+                          Please select an analysis focus (Crops, Fruits, or Fodder).
+                        </p>
+                      )}
                     </div>
 
-                    {/* Location Search */}
+                    {/* Location Search (Required) */}
                     <div className="space-y-2">
                       <label
                         htmlFor="city-search-input"
                         className="block text-sm font-semibold text-[#123C2D]"
                       >
-                        Target Location
+                        Target Location <span className="text-[#991B1B]">*</span>
                       </label>
 
                       {selectedLocation ? (
@@ -913,10 +813,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                               aria-controls="location-listbox"
                               aria-autocomplete="list"
                               placeholder="Search city (e.g. Lahore, Faisalabad, Multan)..."
-                              className={`h-12 w-full rounded-xl border bg-[#FAF6EE] pl-11 pr-12 text-base text-[#13221B] placeholder:text-[#43574D]/70 ${locationValidationError
-                                ? "border-[#991B1B]"
-                                : "border-[#D8CEB8]"
-                                }`}
+                              className={`h-12 w-full rounded-xl border bg-[#FAF6EE] pl-11 pr-12 text-base text-[#13221B] placeholder:text-[#43574D]/70 ${
+                                locationValidationError || (step1Attempted && !selectedLocation)
+                                  ? "border-[#991B1B]"
+                                  : "border-[#D8CEB8]"
+                              }`}
                             />
                             <button
                               type="button"
@@ -960,10 +861,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                                       <button
                                         type="button"
                                         onClick={() => handleSelectLocation(loc)}
-                                        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${isHighlighted
-                                          ? "bg-[#E4EFE9] text-[#123C2D]"
-                                          : "hover:bg-[#FAF6EE] text-[#13221B]"
-                                          }`}
+                                        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                                          isHighlighted
+                                            ? "bg-[#E4EFE9] text-[#123C2D]"
+                                            : "hover:bg-[#FAF6EE] text-[#13221B]"
+                                        }`}
                                       >
                                         <PinIcon className="w-4 h-4 shrink-0 text-[#1B523E]" />
                                         <div className="min-w-0">
@@ -986,10 +888,13 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                         </div>
                       )}
 
-                      {locationValidationError && (
-                        <p className="flex items-center gap-1.5 text-sm text-[#991B1B]">
+                      {(locationValidationError || (step1Attempted && !selectedLocation)) && (
+                        <p className="flex items-center gap-1.5 text-sm text-[#991B1B]" role="alert">
                           <AlertIcon className="w-4 h-4 shrink-0" />
-                          <span>{locationValidationError}</span>
+                          <span>
+                            {locationValidationError ??
+                              "Please search and select a location before continuing."}
+                          </span>
                         </p>
                       )}
                       {searchError && (
@@ -1015,7 +920,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                     <div className="flex justify-end pt-2">
                       <button
                         type="button"
-                        onClick={() => setCurrentStep(2)}
+                        onClick={() => handleStepChange(2)}
                         className="rounded-xl bg-[#123C2D] px-5 py-2.5 text-sm font-semibold text-[#FAF6EE] hover:bg-[#1B523E] transition-colors"
                       >
                         Next: Soil &amp; Water
@@ -1034,102 +939,125 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                     className="space-y-6"
                   >
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                      {/* Soil Type */}
+                      {/* Soil Type (Required) */}
                       <div className="space-y-1.5">
                         <label
                           htmlFor="soil-type"
                           className="block text-sm font-semibold text-[#123C2D]"
                         >
-                          Primary Soil Type
+                          Primary Soil Type <span className="text-[#991B1B]">*</span>
                         </label>
                         <select
                           id="soil-type"
                           value={soilType}
                           onChange={(e) =>
-                            setSoilType(e.target.value as SoilTypeValue)
+                            setSoilType(e.target.value as "" | SoilTypeValue)
                           }
-                          className="h-12 w-full rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-3.5 text-base text-[#13221B]"
+                          aria-invalid={step2Attempted && !soilType}
+                          className={`h-12 w-full rounded-xl border bg-[#FAF6EE] px-3.5 text-base text-[#13221B] ${
+                            step2Attempted && !soilType
+                              ? "border-[#991B1B]"
+                              : "border-[#D8CEB8]"
+                          }`}
                         >
+                          <option value="">Select soil type...</option>
                           {SOIL_TYPE_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
                               {opt.label}
                             </option>
                           ))}
                         </select>
+                        {step2Attempted && !soilType && (
+                          <p className="text-xs font-medium text-[#991B1B]" role="alert">
+                            Primary soil type is required.
+                          </p>
+                        )}
                       </div>
 
-                      {/* Water Availability */}
+                      {/* Water Availability (Required) */}
                       <div className="space-y-1.5">
                         <label
                           htmlFor="water-availability"
                           className="block text-sm font-semibold text-[#123C2D]"
                         >
-                          Water Availability
+                          Water Availability <span className="text-[#991B1B]">*</span>
                         </label>
                         <select
                           id="water-availability"
                           value={waterAvailability}
                           onChange={(e) =>
-                            setWaterAvailability(e.target.value as WaterValue)
+                            setWaterAvailability(e.target.value as "" | WaterValue)
                           }
-                          className="h-12 w-full rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-3.5 text-base text-[#13221B]"
+                          aria-invalid={step2Attempted && !waterAvailability}
+                          className={`h-12 w-full rounded-xl border bg-[#FAF6EE] px-3.5 text-base text-[#13221B] ${
+                            step2Attempted && !waterAvailability
+                              ? "border-[#991B1B]"
+                              : "border-[#D8CEB8]"
+                          }`}
                         >
+                          <option value="">Select water availability...</option>
                           {WATER_AVAILABILITY_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
                               {opt.label}
                             </option>
                           ))}
                         </select>
+                        {step2Attempted && !waterAvailability && (
+                          <p className="text-xs font-medium text-[#991B1B]" role="alert">
+                            Water availability is required.
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                      {/* Soil pH */}
+                      {/* Soil pH (Optional) */}
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <label
                             htmlFor="soil-ph-number"
                             className="text-sm font-semibold text-[#123C2D]"
                           >
-                            Soil pH (optional)
+                            Soil pH (Optional)
                           </label>
                           <span className="text-xs font-bold text-[#1B523E]">
-                            {soilPh ? `${soilPh} pH` : "Default (6.5)"}
+                            {soilPh ? `${soilPh} pH` : "Not provided"}
                           </span>
                         </div>
                         <div className="flex h-12 items-center gap-3">
                           <input
                             type="range"
-                            min="0"
-                            max="14"
+                            min={RULE_FIELD_LIMITS.soilPh.min}
+                            max={RULE_FIELD_LIMITS.soilPh.max}
                             step="0.1"
-                            aria-label="Soil pH slider"
+                            aria-label="Soil pH slider (Optional)"
                             value={soilPh || "6.5"}
                             onChange={(e) => setSoilPh(e.target.value)}
                             className="h-2 w-full cursor-pointer accent-[#123C2D]"
                           />
-                          <input
+                          <NumericInput
                             id="soil-ph-number"
-                            type="number"
-                            min="0"
-                            max="14"
-                            step="0.1"
+                            min={RULE_FIELD_LIMITS.soilPh.min}
+                            max={RULE_FIELD_LIMITS.soilPh.max}
                             value={soilPh}
-                            onChange={(e) => setSoilPh(e.target.value)}
-                            placeholder="6.5"
-                            className="h-12 w-20 rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] text-center text-base text-[#13221B]"
+                            onValueChange={setSoilPh}
+                            placeholder="Optional"
+                            externalError={phError}
+                            className={`h-12 w-24 rounded-xl border bg-[#FAF6EE] text-center text-base text-[#13221B] ${
+                              phError ? "border-[#991B1B]" : "border-[#D8CEB8]"
+                            }`}
                           />
                         </div>
                       </div>
 
-                      {/* Previous Crop */}
+                      {/* Previous Crop (Optional) */}
                       {category !== "FRUIT" ? (
                         <div className="space-y-1.5 relative" ref={prevCropRef}>
                           <label
                             htmlFor="previous-crop"
                             className="block text-sm font-semibold text-[#123C2D]"
                           >
-                            Previous Crop Grown (optional)
+                            Previous Crop Grown (Optional)
                           </label>
                           <input
                             id="previous-crop"
@@ -1170,10 +1098,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                                         setPrevCropOpen(false);
                                         setPrevCropActiveIdx(-1);
                                       }}
-                                      className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${isHighlighted
-                                        ? "bg-[#E4EFE9] font-semibold text-[#123C2D]"
-                                        : "text-[#13221B] hover:bg-[#FAF6EE]"
-                                        }`}
+                                      className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                                        isHighlighted
+                                          ? "bg-[#E4EFE9] font-semibold text-[#123C2D]"
+                                          : "text-[#13221B] hover:bg-[#FAF6EE]"
+                                      }`}
                                     >
                                       {name}
                                     </button>
@@ -1200,10 +1129,10 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setCurrentStep(3)}
+                        onClick={() => handleStepChange(3)}
                         className="rounded-xl bg-[#123C2D] px-5 py-2.5 text-sm font-semibold text-[#FAF6EE] hover:bg-[#1B523E] transition-colors"
                       >
-                        Next: Lab &amp; Climate (ML)
+                        Next: Nutrients (Optional)
                       </button>
                     </div>
                   </motion.div>
@@ -1218,186 +1147,47 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    {/* ML Numeric Inputs (Dataset Units) */}
-                    <div className="space-y-4 rounded-xl border border-[#1B523E]/25 bg-[#E4EFE9]/40 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-bold text-[#123C2D]">
-                            ML Model Inputs (Numeric Dataset Units)
-                          </h3>
-                          <p className="text-xs text-[#43574D]">
-                            Used directly by the ML recommender. Temperature and humidity prefill from live weather when a location is selected.
-                          </p>
-                        </div>
-                        {weatherPrefillLoading && (
-                          <span className="text-xs font-medium text-[#1B523E]">
-                            Prefilling weather...
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="ml-nitrogen"
-                            className="block text-xs font-semibold text-[#123C2D]"
-                          >
-                            Nitrogen N (dataset value)
-                          </label>
-                          <input
-                            id="ml-nitrogen"
-                            type="number"
-                            min="0"
-                            max="200"
-                            step="1"
-                            value={mlNitrogen}
-                            onChange={(e) => setMlNitrogen(e.target.value)}
-                            placeholder="e.g. 90"
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="ml-phosphorus"
-                            className="block text-xs font-semibold text-[#123C2D]"
-                          >
-                            Phosphorus P (dataset value)
-                          </label>
-                          <input
-                            id="ml-phosphorus"
-                            type="number"
-                            min="0"
-                            max="200"
-                            step="1"
-                            value={mlPhosphorus}
-                            onChange={(e) => setMlPhosphorus(e.target.value)}
-                            placeholder="e.g. 42"
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="ml-potassium"
-                            className="block text-xs font-semibold text-[#123C2D]"
-                          >
-                            Potassium K (dataset value)
-                          </label>
-                          <input
-                            id="ml-potassium"
-                            type="number"
-                            min="0"
-                            max="250"
-                            step="1"
-                            value={mlPotassium}
-                            onChange={(e) => setMlPotassium(e.target.value)}
-                            placeholder="e.g. 43"
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="ml-temperature"
-                            className="block text-xs font-semibold text-[#123C2D]"
-                          >
-                            Temperature (°C)
-                          </label>
-                          <input
-                            id="ml-temperature"
-                            type="number"
-                            min="-10"
-                            max="60"
-                            step="0.1"
-                            value={mlTemperature}
-                            onChange={(e) => setMlTemperature(e.target.value)}
-                            placeholder="e.g. 24.5"
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="ml-humidity"
-                            className="block text-xs font-semibold text-[#123C2D]"
-                          >
-                            Humidity (%)
-                          </label>
-                          <input
-                            id="ml-humidity"
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="1"
-                            value={mlHumidity}
-                            onChange={(e) => setMlHumidity(e.target.value)}
-                            placeholder="e.g. 70"
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="ml-rainfall"
-                            className="block text-xs font-semibold text-[#123C2D]"
-                          >
-                            Rainfall (mm)
-                          </label>
-                          <input
-                            id="ml-rainfall"
-                            type="number"
-                            min="0"
-                            max="1000"
-                            step="0.1"
-                            value={mlRainfall}
-                            onChange={(e) => setMlRainfall(e.target.value)}
-                            placeholder="e.g. 200"
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
-                          />
-                        </div>
-                      </div>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-4 py-3 text-sm text-[#43574D]">
+                      <TuneIcon className="w-5 h-5 shrink-0 text-[#1B523E]" />
+                      <span>
+                        All fields in this step are <strong>Optional</strong>. Leave them blank if you have not tested your soil.
+                      </span>
                     </div>
 
-                    {/* Rule-Based Optional Baseline */}
-                    <div className="space-y-4 rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] p-4">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-[#123C2D]">
-                        <TuneIcon className="w-4 h-4 shrink-0 text-[#1B523E]" />
-                        <span>Rule-Based Comparison Baseline (Optional)</span>
-                      </div>
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="soil-salinity"
+                        className="block text-sm font-semibold text-[#123C2D]"
+                      >
+                        Soil Salinity (Optional)
+                      </label>
+                      <select
+                        id="soil-salinity"
+                        value={soilSalinity}
+                        onChange={(e) =>
+                          setSoilSalinity(e.target.value as "" | SalinityValue)
+                        }
+                        className="h-12 w-full rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-3.5 text-base text-[#13221B]"
+                      >
+                        {SOIL_SALINITY_OPTIONS.map((opt) => (
+                          <option key={opt.value || "none"} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="soil-salinity"
-                          className="block text-xs font-semibold text-[#123C2D]"
-                        >
-                          Soil Salinity
-                        </label>
-                        <select
-                          id="soil-salinity"
-                          value={soilSalinity}
-                          onChange={(e) =>
-                            setSoilSalinity(e.target.value as "" | SalinityValue)
-                          }
-                          className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3.5 text-base text-[#13221B]"
-                        >
-                          {SOIL_SALINITY_OPTIONS.map((opt) => (
-                            <option key={opt.value || "none"} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
+                    <div className="space-y-2.5">
+                      <span className="block text-xs font-bold uppercase tracking-wider text-[#43574D]">
+                        NPK Baseline Profile (Optional)
+                      </span>
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <label
                             htmlFor="nitrogen-level"
-                            className="block text-xs font-medium text-[#123C2D]"
+                            className="block text-sm font-medium text-[#123C2D]"
                           >
-                            Nitrogen (N) Level
+                            Nitrogen (N) (Optional)
                           </label>
                           <select
                             id="nitrogen-level"
@@ -1405,7 +1195,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                             onChange={(e) =>
                               setNitrogenLevel(e.target.value as "" | NutrientValue)
                             }
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
+                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-3 text-base text-[#13221B]"
                           >
                             {NUTRIENT_OPTIONS.map((opt) => (
                               <option key={opt.value || "none"} value={opt.value}>
@@ -1415,12 +1205,12 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                           </select>
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <label
                             htmlFor="phosphorus-level"
-                            className="block text-xs font-medium text-[#123C2D]"
+                            className="block text-sm font-medium text-[#123C2D]"
                           >
-                            Phosphorus (P) Level
+                            Phosphorus (P) (Optional)
                           </label>
                           <select
                             id="phosphorus-level"
@@ -1428,7 +1218,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                             onChange={(e) =>
                               setPhosphorusLevel(e.target.value as "" | NutrientValue)
                             }
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
+                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-3 text-base text-[#13221B]"
                           >
                             {NUTRIENT_OPTIONS.map((opt) => (
                               <option key={opt.value || "none"} value={opt.value}>
@@ -1438,12 +1228,12 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                           </select>
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <label
                             htmlFor="potassium-level"
-                            className="block text-xs font-medium text-[#123C2D]"
+                            className="block text-sm font-medium text-[#123C2D]"
                           >
-                            Potassium (K) Level
+                            Potassium (K) (Optional)
                           </label>
                           <select
                             id="potassium-level"
@@ -1451,7 +1241,7 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                             onChange={(e) =>
                               setPotassiumLevel(e.target.value as "" | NutrientValue)
                             }
-                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FFFDF8] px-3 text-base text-[#13221B]"
+                            className="h-11 w-full rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] px-3 text-base text-[#13221B]"
                           >
                             {NUTRIENT_OPTIONS.map((opt) => (
                               <option key={opt.value || "none"} value={opt.value}>
@@ -1477,11 +1267,16 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
               </AnimatePresence>
 
               {/* Persistent Submit CTA */}
-              <div className="border-t border-[#D8CEB8] pt-5">
+              <div className="border-t border-[#D8CEB8] pt-5 space-y-2">
+                {!isFormReady && (
+                  <p className="text-xs text-[#43574D]">
+                    Required to analyze: Analysis Focus, Target Location, Soil Type, and Water Availability.
+                  </p>
+                )}
                 <button
                   type="submit"
-                  disabled={loading || geoLoading}
-                  className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-[#D97706] px-6 text-base font-bold text-white shadow-sm hover:bg-[#B45309] disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                  disabled={!isFormReady || loading || geoLoading}
+                  className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-[#D97706] px-6 text-base font-bold text-white shadow-sm hover:bg-[#B45309] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
                 >
                   <SproutIcon className={`w-5 h-5 ${loading ? "animate-pulse" : ""}`} />
                   <span>
@@ -1492,12 +1287,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
             </form>
           </section>
 
-          {/* ══ RIGHT: Recommendations & Browser History ══ */}
+          {/* ══ RIGHT: Rule-Based Recommendations & Browser History ══ */}
           <section
             aria-label="Recommendations and history"
             className="lg:col-span-5 rounded-2xl border border-[#D8CEB8] bg-[#FFFDF8] p-5 shadow-sm sm:p-6 flex flex-col"
           >
-            {/* Tabs */}
             <div
               role="tablist"
               aria-label="Results view"
@@ -1508,10 +1302,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                 role="tab"
                 aria-selected={activeTab === "results"}
                 onClick={() => setActiveTab("results")}
-                className={`border-b-2 pb-3 text-sm font-bold transition-colors ${activeTab === "results"
-                  ? "border-[#123C2D] text-[#123C2D]"
-                  : "border-transparent text-[#43574D] hover:text-[#13221B]"
-                  }`}
+                className={`border-b-2 pb-3 text-sm font-bold transition-colors ${
+                  activeTab === "results"
+                    ? "border-[#123C2D] text-[#123C2D]"
+                    : "border-transparent text-[#43574D] hover:text-[#13221B]"
+                }`}
               >
                 Recommendations
               </button>
@@ -1520,10 +1315,11 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                 role="tab"
                 aria-selected={activeTab === "history"}
                 onClick={() => setActiveTab("history")}
-                className={`flex items-center gap-2 border-b-2 pb-3 text-sm font-bold transition-colors ${activeTab === "history"
-                  ? "border-[#123C2D] text-[#123C2D]"
-                  : "border-transparent text-[#43574D] hover:text-[#13221B]"
-                  }`}
+                className={`flex items-center gap-2 border-b-2 pb-3 text-sm font-bold transition-colors ${
+                  activeTab === "history"
+                    ? "border-[#123C2D] text-[#123C2D]"
+                    : "border-transparent text-[#43574D] hover:text-[#13221B]"
+                }`}
               >
                 <span>Saved History</span>
                 {history.length > 0 && (
@@ -1534,7 +1330,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
               </button>
             </div>
 
-            {/* Recommendations Panel */}
             {activeTab === "results" && (
               <div className="flex flex-col space-y-4">
                 {submitError && (
@@ -1575,116 +1370,9 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                       </p>
                     </div>
                   </div>
-                ) : results || mlResults || mlError ? (
-                  <div className="space-y-5">
-                    {/* 1. ML Prediction (Main Result) */}
-                    <div className="rounded-2xl border-2 border-[#123C2D] bg-[#FAF6EE] p-4 space-y-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8CEB8] pb-2.5">
-                        <div>
-                          <span className="inline-block rounded-md bg-[#123C2D] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6EE]">
-                            Main Result
-                          </span>
-                          <h2 className="mt-1 font-display text-lg font-bold text-[#123C2D]">
-                            ML Prediction (Top 5)
-                          </h2>
-                        </div>
-                        {mlResults && (
-                          <div className="text-right">
-                            <span className="block text-xs font-bold text-[#123C2D]">
-                              {mlResults.model_name}
-                            </span>
-                            {typeof mlResults.test_accuracy === "number" && (
-                              <span className="text-[11px] text-[#43574D]">
-                                Test acc: {(mlResults.test_accuracy * 100).toFixed(1)}%
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      {mlError ? (
-                        <div
-                          role="alert"
-                          className="rounded-xl border border-[#D97706]/40 bg-[#FEF3C7] p-3.5 text-sm text-[#92400E] space-y-1.5"
-                        >
-                          <p className="font-bold flex items-center gap-1.5">
-                            <AlertIcon className="w-4 h-4 shrink-0" />
-                            <span>
-                              {mlError.mlUnavailable
-                                ? "ML API Is Not Running"
-                                : "ML Prediction Unavailable"}
-                            </span>
-                          </p>
-                          <p className="text-xs leading-relaxed break-words">
-                            {mlError.message}
-                          </p>
-                        </div>
-                      ) : mlResults ? (
-                        <div className="space-y-2.5">
-                          {mlResults.predictions.map((pred, idx) => {
-                            const pct = Math.min(100, Math.max(0, pred.probability * 100));
-                            return (
-                              <div
-                                key={pred.crop}
-                                className={`rounded-xl border p-3 ${
-                                  idx === 0
-                                    ? "border-[#123C2D] bg-[#FFFDF8] shadow-sm"
-                                    : "border-[#D8CEB8] bg-[#FFFDF8]/80"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <span
-                                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                                        idx === 0
-                                          ? "bg-[#123C2D] text-[#FAF6EE]"
-                                          : "bg-[#E4EFE9] text-[#123C2D]"
-                                      }`}
-                                    >
-                                      {idx + 1}
-                                    </span>
-                                    <span className="font-display truncate text-base font-bold capitalize text-[#123C2D]">
-                                      {pred.crop}
-                                    </span>
-                                    {idx === 0 && (
-                                      <span className="rounded bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase text-[#92400E]">
-                                        Top ML Pick
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className="text-sm font-bold tabular-nums text-[#123C2D]">
-                                    {pct.toFixed(1)}%
-                                  </span>
-                                </div>
-                                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E8DEC8]">
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-500 ${
-                                      idx === 0 ? "bg-[#123C2D]" : "bg-[#D97706]"
-                                    }`}
-                                    style={{ width: `${pct}%` }}
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {/* 2. Rule-Based Comparison */}
-                    {results && (
-                      <>
-                        <div className="border-t border-[#D8CEB8] pt-3">
-                          <h2 className="font-display text-base font-bold text-[#123C2D]">
-                            Rule-Based Comparison ({results.category})
-                          </h2>
-                          <p className="text-xs text-[#43574D]">
-                            Deterministic 95-crop suitability engine using live seasonal climate and soil rules.
-                          </p>
-                        </div>
-
-                        {/* Compact Weather & Season Strip */}
-                        <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] p-4 text-sm">
+                ) : results ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#D8CEB8] bg-[#FAF6EE] p-4 text-sm">
                       <div className="space-y-1 border-r border-[#D8CEB8] pr-3">
                         <span className="block text-[11px] font-bold uppercase tracking-wider text-[#43574D]">
                           Live Weather
@@ -1719,7 +1407,6 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                       </div>
                     </div>
 
-                    {/* Ranked Crop Cards */}
                     <div className="space-y-3.5">
                       {results.recommendations.map((rec, index) => {
                         const isExpanded = !!expandedCrops[rec.cropName];
@@ -1764,19 +1451,21 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.2, delay: index * 0.04 }}
-                            className={`relative overflow-hidden rounded-xl border bg-[#FFFDF8] p-4 transition-shadow hover:shadow-md ${index === 0
-                              ? "border-[#123C2D] pt-8 shadow-sm ring-1 ring-[#123C2D]/15"
-                              : isTop3
-                                ? "border-[#D97706]/60 pt-8"
-                                : "border-[#D8CEB8]"
-                              }`}
+                            className={`relative overflow-hidden rounded-xl border bg-[#FFFDF8] p-4 transition-shadow hover:shadow-md ${
+                              index === 0
+                                ? "border-[#123C2D] pt-8 shadow-sm ring-1 ring-[#123C2D]/15"
+                                : isTop3
+                                  ? "border-[#D97706]/60 pt-8"
+                                  : "border-[#D8CEB8]"
+                            }`}
                           >
                             {rankBadge && (
                               <span
-                                className={`absolute right-0 top-0 rounded-bl-lg px-3 py-1 text-[10px] font-bold tracking-wider ${index === 0
-                                  ? "bg-[#123C2D] text-[#FAF6EE]"
-                                  : "bg-[#FEF3C7] text-[#92400E]"
-                                  }`}
+                                className={`absolute right-0 top-0 rounded-bl-lg px-3 py-1 text-[10px] font-bold tracking-wider ${
+                                  index === 0
+                                    ? "bg-[#123C2D] text-[#FAF6EE]"
+                                    : "bg-[#FEF3C7] text-[#92400E]"
+                                }`}
                               >
                                 {rankBadge}
                               </span>
@@ -1810,15 +1499,15 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                               </span>
                             </div>
 
-                            {/* Score Bar */}
                             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8DEC8]">
                               <div
-                                className={`h-full rounded-full transition-all duration-500 ${index === 0
-                                  ? "bg-[#123C2D]"
-                                  : isTop3
-                                    ? "bg-[#D97706]"
-                                    : "bg-[#1B523E]"
-                                  }`}
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  index === 0
+                                    ? "bg-[#123C2D]"
+                                    : isTop3
+                                      ? "bg-[#D97706]"
+                                      : "bg-[#1B523E]"
+                                }`}
                                 style={{ width: `${clampedBar}%` }}
                               />
                             </div>
@@ -1845,8 +1534,9 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                             >
                               <span>Scoring Breakdown</span>
                               <ChevronDownIcon
-                                className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""
-                                  }`}
+                                className={`w-4 h-4 transition-transform duration-200 ${
+                                  isExpanded ? "rotate-180" : ""
+                                }`}
                               />
                             </button>
 
@@ -1861,24 +1551,19 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                       })}
                     </div>
 
-                    {/* Save Estimate */}
-                    {results && (
-                      <div className="border-t border-[#D8CEB8] pt-4">
-                        <button
-                          type="button"
-                          onClick={handleSave}
-                          disabled={saved}
-                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#123C2D] px-4 py-3 text-sm font-bold text-[#123C2D] hover:bg-[#E4EFE9] disabled:opacity-60 transition-colors"
-                        >
-                          <BookmarkIcon className="w-5 h-5" filled={saved} />
-                          <span>
-                            {saved ? "Saved to Browser History" : "Save Estimate to History"}
-                          </span>
-                        </button>
-                      </div>
-                    )}
-                      </>
-                    )}
+                    <div className="border-t border-[#D8CEB8] pt-4">
+                      <button
+                        type="button"
+                        onClick={handleSave}
+                        disabled={saved}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#123C2D] px-4 py-3 text-sm font-bold text-[#123C2D] hover:bg-[#E4EFE9] disabled:opacity-60 transition-colors"
+                      >
+                        <BookmarkIcon className="w-5 h-5" filled={saved} />
+                        <span>
+                          {saved ? "Saved to Browser History" : "Save Estimate to History"}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -1887,14 +1572,13 @@ export function CropAnalyzerClient({ cropNames }: CropAnalyzerClientProps) {
                       Ready for Analysis
                     </h2>
                     <p className="mt-1 max-w-xs text-sm text-[#43574D]">
-                      Search for your city, configure your soil parameters, and click Analyze Land Potential.
+                      Complete the required fields (focus, location, soil type, water) and click Analyze Land Potential.
                     </p>
                   </div>
                 )}
               </div>
             )}
 
-            {/* Saved History Panel */}
             {activeTab === "history" && (
               <div className="space-y-3">
                 {history.length === 0 ? (

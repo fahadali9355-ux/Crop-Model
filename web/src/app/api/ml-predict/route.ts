@@ -1,23 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { ML_FIELD_LIMITS } from "@/lib/validation";
+
+const finiteNum = (min: number, max: number, label: string) =>
+  z
+    .number()
+    .refine(Number.isFinite, `${label} must be a valid number`)
+    .min(min, `${label} must be at least ${min}`)
+    .max(max, `${label} must be at most ${max}`);
 
 const MlPredictSchema = z.object({
-  N: z.number().min(0, "N must be at least 0").max(200, "N must be at most 200"),
-  P: z.number().min(0, "P must be at least 0").max(200, "P must be at most 200"),
-  K: z.number().min(0, "K must be at least 0").max(250, "K must be at most 250"),
-  temperature: z
-    .number()
-    .min(-10, "Temperature must be at least -10 °C")
-    .max(60, "Temperature must be at most 60 °C"),
-  humidity: z
-    .number()
-    .min(0, "Humidity must be at least 0%")
-    .max(100, "Humidity must be at most 100%"),
-  ph: z.number().min(0, "pH must be at least 0").max(14, "pH must be at most 14"),
-  rainfall: z
-    .number()
-    .min(0, "Rainfall must be at least 0 mm")
-    .max(1000, "Rainfall must be at most 1000 mm"),
+  N: finiteNum(ML_FIELD_LIMITS.N.min, ML_FIELD_LIMITS.N.max, "N"),
+  P: finiteNum(ML_FIELD_LIMITS.P.min, ML_FIELD_LIMITS.P.max, "P"),
+  K: finiteNum(ML_FIELD_LIMITS.K.min, ML_FIELD_LIMITS.K.max, "K"),
+  temperature: finiteNum(
+    ML_FIELD_LIMITS.temperature.min,
+    ML_FIELD_LIMITS.temperature.max,
+    "Temperature"
+  ),
+  humidity: finiteNum(
+    ML_FIELD_LIMITS.humidity.min,
+    ML_FIELD_LIMITS.humidity.max,
+    "Humidity"
+  ),
+  ph: finiteNum(ML_FIELD_LIMITS.ph.min, ML_FIELD_LIMITS.ph.max, "pH"),
+  rainfall: finiteNum(
+    ML_FIELD_LIMITS.rainfall.min,
+    ML_FIELD_LIMITS.rainfall.max,
+    "Rainfall"
+  ),
 });
 
 const ML_API_URL = process.env.ML_API_URL ?? "http://127.0.0.1:8000";
